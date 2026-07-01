@@ -1,0 +1,67 @@
+server:
+  port: 9080
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      # Updated Global CORS Configuration for React Frontend
+      globalcors:
+        corsConfigurations:
+          '[/**]':
+            allowedOrigins: "http://localhost:5173"
+            allowedMethods:
+              - GET
+              - POST
+              - PUT
+              - DELETE
+              - OPTIONS
+            allowedHeaders: "*"
+
+      # Saari Microservices ke Routes yahan hain
+      routes:
+        # 1. USER SERVICE (Dono /auth aur /users paths add kiye hain)
+        # 1. USER SERVICE - PUBLIC (Sirf Register/Login ke liye, Yahan KOI Filter nahi hai)
+        - id: user-service-public
+          uri: lb://user-service
+          predicates:
+            - Path=/api/auth/**
+
+        # 2. USER SERVICE - PROTECTED (Baaki secured kaam ke liye Filter laga hai)
+        - id: user-service-protected
+          uri: lb://user-service
+          predicates:
+            - Path=/api/users/**
+          filters:
+            - AuthenticationFilter
+
+        # 2. CATALOG SERVICE
+        - id: catalog-service
+          uri: lb://catalog-service
+          predicates:
+            - Path=/api/catalog/**
+          filters:
+            - AuthenticationFilter
+
+        # 3. BOOKING SERVICE
+        - id: booking-service
+          uri: lb://booking-service
+          predicates:
+            - Path=/api/bookings/**
+          filters:
+            - AuthenticationFilter
+
+        # 4. REVIEW SERVICE
+        - id: review-service
+          uri: lb://review-service
+          predicates:
+            - Path=/api/reviews/**, /api/feedback/**
+          filters:
+            - AuthenticationFilter
+
+# Eureka Server Configuration
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8700/eureka/
